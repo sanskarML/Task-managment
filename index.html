@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Advanced To‑Do App</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#6ee7b7; --accent-2:#60a5fa;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial; background:linear-gradient(180deg,#071022 0%, #0f1724 100%); color:#e6eef6; -webkit-font-smoothing:antialiased;
+      display:flex; align-items:center; justify-content:center; min-height:100vh; padding:24px;
+    }
+    .app{
+      width:100%; max-width:920px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:14px; padding:22px; box-shadow:0 8px 40px rgba(2,6,23,0.6);
+      display:grid; grid-template-columns: 420px 1fr; gap:18px;
+    }
+    header{grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:12px}
+    header h1{margin:0; font-size:20px}
+    .controls{display:flex; gap:8px; align-items:center}
+    .search{background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.03); padding:8px 10px; border-radius:8px; color:var(--muted)}
+
+    /* left column - add task */
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0)); border-radius:12px; padding:16px;}
+    label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px}
+    .field{display:flex; gap:8px; margin-bottom:12px}
+    input[type=text], input[type=date], select{
+      flex:1; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.04); background:transparent; color:inherit; outline:none;
+    }
+    button.primary{background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:#06202a; padding:10px 14px; border-radius:10px; border:none; cursor:pointer; font-weight:600}
+    .meta{display:flex; gap:8px; align-items:center; justify-content:space-between}
+
+    /* right column - list */
+    .list-wrap{display:flex; flex-direction:column; gap:12px}
+    .filters{display:flex; gap:8px; align-items:center}
+    .pill{padding:8px 10px; border-radius:999px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.02); cursor:pointer}
+    .pill.active{background:rgba(96,165,250,0.14); border-color:rgba(96,165,250,0.25)}
+    ul.tasks{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px}
+    li.task{display:flex; align-items:center; gap:12px; background:linear-gradient(90deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01)); padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.02)}
+    .task .title{font-weight:600}
+    .task .meta{font-size:12px; color:var(--muted)}
+    .actions{margin-left:auto; display:flex; gap:8px}
+    .icon-btn{background:transparent; border:none; color:var(--muted); cursor:pointer; padding:6px; border-radius:8px}
+    .checkbox{width:18px; height:18px; border-radius:6px; border:1px solid rgba(255,255,255,0.06); display:inline-flex; align-items:center; justify-content:center; cursor:pointer}
+    .completed .title{text-decoration:line-through; opacity:0.6}
+
+    /* responsive */
+    @media (max-width:900px){
+      .app{grid-template-columns:1fr;}
+      header{flex-direction:column; align-items:flex-start; gap:8px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Advanced To‑Do App</h1>
+      <div class="controls">
+        <input class="search" id="search" placeholder="Search tasks..." />
+        <div style="min-width:120px; text-align:right; color:var(--muted); font-size:13px" id="clock"></div>
+      </div>
+    </header>
+
+    <section class="card">
+      <h3 style="margin-top:0">Add / Edit Task</h3>
+      <div>
+        <label for="title">Task title</label>
+        <input type="text" id="title" placeholder="E.g., Finish project report" />
+      </div>
+      <div class="field">
+        <div style="flex:1">
+          <label for="due">Due date</label>
+          <input type="date" id="due" />
+        </div>
+        <div style="width:120px">
+          <label for="priority">Priority</label>
+          <select id="priority">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:8px">
+        <button class="primary" id="saveBtn">Add Task</button>
+        <button class="icon-btn" id="clearForm">Clear</button>
+      </div>
+      <div style="margin-top:14px; color:var(--muted); font-size:13px">
+        Tip: Tasks persist in your browser (localStorage). Use filters to view active/completed tasks.
+      </div>
+    </section>
+
+    <section class="list-wrap">
+      <div style="display:flex; align-items:center; justify-content:space-between">
+        <div class="filters">
+          <div class="pill active" data-filter="all">All</div>
+          <div class="pill" data-filter="active">Active</div>
+          <div class="pill" data-filter="completed">Completed</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center">
+          <div class="pill" id="sortDate">Sort by date</div>
+          <div class="pill" id="clearCompleted">Clear completed</div>
+        </div>
+      </div>
+
+      <ul class="tasks" id="taskList">
+        <!-- tasks injected here -->
+      </ul>
+
+      <div style="color:var(--muted); font-size:13px; text-align:right" id="statusBar">0 tasks</div>
+    </section>
+  </div>
+
+  <script>
+    // Data model and persistence
+    const KEY = 'advanced_todos_v1';
+    let tasks = JSON.parse(localStorage.getItem(KEY) || '[]');
+    let editingId = null;
+    let currentFilter = 'all';
+    let sortByDate = false;
+
+    // elements
+    const taskList = document.getElementById('taskList');
+    const titleEl = document.getElementById('title');
+    const dueEl = document.getElementById('due');
+    const priorityEl = document.getElementById('priority');
+    const saveBtn = document.getElementById('saveBtn');
+    const clearFormBtn = document.getElementById('clearForm');
+    const statusBar = document.getElementById('statusBar');
+    const searchEl = document.getElementById('search');
+
+    // utilities
+    function uuid(){ return 'id-' + Math.random().toString(36).slice(2,9); }
+    function save(){ localStorage.setItem(KEY, JSON.stringify(tasks)); }
+
+    function addTask(){
+      const title = titleEl.value.trim();
+      if(!title) return alert('Please enter a task title');
+      const due = dueEl.value || null;
+      const priority = priorityEl.value;
+      if(editingId){
+        const t = tasks.find(x=>x.id===editingId);
+        if(t){ t.title = title; t.due = due; t.priority = priority; t.updated = Date.now(); }
+        editingId = null; saveBtn.textContent = 'Add Task';
+      } else {
+        tasks.push({ id: uuid(), title, due, priority, done:false, created: Date.now() });
+      }
+      save();
+      render();
+      clearForm();
+    }
+
+    function clearForm(){ titleEl.value=''; dueEl.value=''; priorityEl.value='medium'; editingId=null; saveBtn.textContent='Add Task'; }
+
+    function toggleDone(id){
+      const t = tasks.find(x=>x.id===id); if(!t) return; t.done=!t.done; save(); render(); }
+    function removeTask(id){ if(!confirm('Delete this task?')) return; tasks = tasks.filter(x=>x.id!==id); save(); render(); }
+    function editTask(id){ const t = tasks.find(x=>x.id===id); if(!t) return; editingId = id; titleEl.value=t.title; dueEl.value=t.due||''; priorityEl.value=t.priority||'medium'; saveBtn.textContent='Save Changes'; window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    function clearCompleted(){ if(!confirm('Remove all completed tasks?')) return; tasks = tasks.filter(x=>!x.done); save(); render(); }
+
+    function applyFilter(list){
+      let out = list.slice();
+      const q = (searchEl.value || '').toLowerCase().trim();
+      if(q) out = out.filter(t => t.title.toLowerCase().includes(q));
+      if(currentFilter==='active') out = out.filter(t=>!t.done);
+      if(currentFilter==='completed') out = out.filter(t=>t.done);
+      if(sortByDate) out.sort((a,b)=> (a.due||'').localeCompare(b.due||''));
+      return out;
+    }
+
+    function render(){
+      taskList.innerHTML='';
+      const shown = applyFilter(tasks);
+      shown.forEach(t=>{
+        const li = document.createElement('li'); li.className='task' + (t.done? ' completed':'');
+
+        const checkbox = document.createElement('div'); checkbox.className='checkbox'; checkbox.title='Toggle complete';
+        checkbox.innerHTML = t.done ? '✓' : ''; checkbox.onclick = ()=> toggleDone(t.id);
+
+        const info = document.createElement('div'); info.style.minWidth='0';
+        const title = document.createElement('div'); title.className='title'; title.textContent = t.title;
+        const meta = document.createElement('div'); meta.className='meta';
+        meta.textContent = (t.due ? ('Due: ' + t.due + ' • ') : '') + 'Priority: ' + (t.priority||'medium');
+        info.appendChild(title); info.appendChild(meta);
+
+        const actions = document.createElement('div'); actions.className='actions';
+        const editBtn = document.createElement('button'); editBtn.className='icon-btn'; editBtn.textContent='Edit'; editBtn.onclick = ()=> editTask(t.id);
+        const delBtn = document.createElement('button'); delBtn.className='icon-btn'; delBtn.textContent='Delete'; delBtn.onclick = ()=> removeTask(t.id);
+        actions.appendChild(editBtn); actions.appendChild(delBtn);
+
+        li.appendChild(checkbox); li.appendChild(info); li.appendChild(actions);
+        taskList.appendChild(li);
+      });
+
+      statusBar.textContent = `${shown.length} / ${tasks.length} tasks`;
+    }
+
+    // event wiring
+    saveBtn.addEventListener('click', addTask);
+    clearFormBtn.addEventListener('click', clearForm);
+    document.getElementById('clearCompleted').addEventListener('click', clearCompleted);
+    document.getElementById('sortDate').addEventListener('click', ()=>{ sortByDate = !sortByDate; document.getElementById('sortDate').classList.toggle('active'); render(); });
+
+    document.querySelectorAll('.pill[data-filter]').forEach(p=> p.addEventListener('click', (e)=>{
+      document.querySelectorAll('.pill[data-filter]').forEach(x=>x.classList.remove('active'));
+      e.currentTarget.classList.add('active'); currentFilter = e.currentTarget.dataset.filter; render();
+    }));
+
+    searchEl.addEventListener('input', ()=> render());
+
+    // nice small clock
+    function tick(){ const el = document.getElementById('clock'); const d = new Date(); el.textContent = d.toLocaleString(); }
+    setInterval(tick,1000); tick();
+
+    // initial render
+    render();
+
+    // keyboard shortcut: Enter to add
+    titleEl.addEventListener('keydown', (e)=>{ if(e.key==='Enter') addTask(); });
+  </script>
+</body>
+</html>
